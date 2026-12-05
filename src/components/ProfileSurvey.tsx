@@ -19,6 +19,7 @@ import {
   saveProfile,
   saveRules,
 } from "@/lib/storage";
+import { formatActionAfterIWill } from "@/lib/triggers";
 import type {
   AdaptiveProfile,
   TonePreference,
@@ -100,6 +101,19 @@ function makeRuleId(): string {
   return `rule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** True when the profile's starter When-Then rule is already saved (case-insensitive trim match). */
+function isStarterRuleSaved(profile: AdaptiveProfile): boolean {
+  const starter = profile.starterIntention;
+  if (!starter) return false;
+  const trigger = starter.trigger.trim().toLowerCase();
+  const action = starter.action.trim().toLowerCase();
+  return loadRules().some(
+    (rule) =>
+      rule.trigger.trim().toLowerCase() === trigger &&
+      rule.action.trim().toLowerCase() === action,
+  );
+}
+
 const ANALYZE_ERROR =
   "That check-in did not go through. Nothing is lost — tap your tone again to retry.";
 
@@ -127,6 +141,9 @@ export default function ProfileSurvey() {
     if (saved) {
       setProfile(saved);
       setSource("saved");
+      // A returning user may have already added the starter rule earlier —
+      // reflect that so the button never offers a duplicate add.
+      setStarterAdded(isStarterRuleSaved(saved));
       setPhase("card");
     } else {
       setPhase("survey");
@@ -141,6 +158,14 @@ export default function ProfileSurvey() {
     setError(null);
     setPhase("survey");
   }, []);
+
+  /** Abandon a retake and return to the saved profile card — nothing is overwritten or cleared. */
+  const cancelRetake = useCallback(() => {
+    setAnswers({ trap: null, blocker: null });
+    setError(null);
+    setStarterAdded(profile ? isStarterRuleSaved(profile) : false);
+    setPhase("card");
+  }, [profile]);
 
   const resetProfile = useCallback(() => {
     clearProfile();
@@ -330,7 +355,7 @@ export default function ProfileSurvey() {
                 <span className="text-[#576660]">When </span>
                 {starter.trigger}
                 <span className="text-[#576660]">, I will </span>
-                {starter.action}
+                {formatActionAfterIWill(starter.action)}
               </p>
               <button
                 type="button"
@@ -394,6 +419,18 @@ export default function ProfileSurvey() {
       </button>
     ) : null;
 
+  // Retaking with a saved profile — offer a calm way out that keeps it.
+  const cancelRetakeButton =
+    phase === "survey" && profile ? (
+      <button
+        type="button"
+        onClick={cancelRetake}
+        className="mx-auto flex min-h-12 w-fit items-center rounded-full px-5 text-sm font-medium text-[#576660] transition-colors hover:text-[#1f2c27]"
+      >
+        Cancel — keep my saved profile
+      </button>
+    ) : null;
+
   return (
     <section
       aria-label="Adaptive profile survey"
@@ -413,6 +450,7 @@ export default function ProfileSurvey() {
           3 taps. No long forms, zero guilt — just how your brain actually
           works.
         </p>
+        {cancelRetakeButton}
       </header>
 
       {error ? (

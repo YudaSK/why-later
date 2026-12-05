@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Plus, Timer, Trash2 } from "lucide-react";
 import { loadRules, saveRules } from "@/lib/storage";
+import { formatActionAfterIWill } from "@/lib/triggers";
 import type { WhenThenRule } from "@/lib/types";
 
 const TRIGGER_MAX_CHARS = 120;
@@ -161,36 +162,41 @@ export default function TriggersManager() {
 
       {rules.length > 0 ? (
         <ul className="flex flex-col gap-2.5">
-          {rules.map((rule) => (
-            <li
-              key={rule.id}
-              className="flex flex-col gap-3 rounded-2xl border border-[#1f2c27]/10 bg-[#fffefb] p-4 shadow-sm"
-            >
-              <p className="text-sm leading-relaxed text-[#1f2c27]">
-                <span className="text-[#576660]">When </span>
-                <span className="font-semibold">{rule.trigger}</span>
-                <span className="text-[#576660]">, I will </span>
-                <span className="font-semibold">{rule.action}</span>
-              </p>
-              <div className="flex items-center justify-between gap-2">
-                <Link
-                  href={`/?task=${encodeURIComponent(rule.action)}`}
-                  className="flex min-h-12 items-center gap-1.5 rounded-full border border-[#2f5d50]/40 px-4 text-sm font-semibold text-[#2f5d50] transition-colors hover:border-[#2f5d50]"
-                >
-                  <Timer size={14} aria-hidden="true" />
-                  Start 5-min sprint
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => deleteRule(rule.id)}
-                  aria-label={`Delete rule: ${rule.trigger}`}
-                  className="flex min-h-12 min-w-12 items-center justify-center rounded-full text-[#576660] transition-colors hover:bg-[#ece7dc] hover:text-[#1f2c27]"
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                </button>
-              </div>
-            </li>
-          ))}
+          {rules.map((rule) => {
+            // Keep the composed sentence clean: "…, I will open the file",
+            // never "…, I will I open the file".
+            const action = formatActionAfterIWill(rule.action);
+            return (
+              <li
+                key={rule.id}
+                className="flex flex-col gap-3 rounded-2xl border border-[#1f2c27]/10 bg-[#fffefb] p-4 shadow-sm"
+              >
+                <p className="text-sm leading-relaxed text-[#1f2c27]">
+                  <span className="text-[#576660]">When </span>
+                  <span className="font-semibold">{rule.trigger}</span>
+                  <span className="text-[#576660]">, I will </span>
+                  <span className="font-semibold">{action}</span>
+                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    href={`/?task=${encodeURIComponent(action)}`}
+                    className="flex min-h-12 items-center gap-1.5 rounded-full border border-[#2f5d50]/40 px-4 text-sm font-semibold text-[#2f5d50] transition-colors hover:border-[#2f5d50]"
+                  >
+                    <Timer size={14} aria-hidden="true" />
+                    Start 5-min sprint
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => deleteRule(rule.id)}
+                    aria-label={`Delete rule: ${rule.trigger}`}
+                    className="flex min-h-12 min-w-12 items-center justify-center rounded-full text-[#576660] transition-colors hover:bg-[#ece7dc] hover:text-[#1f2c27]"
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="rounded-2xl border border-dashed border-[#1f2c27]/15 p-4 text-sm leading-relaxed text-[#576660]">

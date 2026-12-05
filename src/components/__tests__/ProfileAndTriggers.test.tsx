@@ -170,6 +170,40 @@ describe("ProfileSurvey — 3-tap adaptive profile", () => {
       await screen.findByText(/Where do you lose time most/i),
     ).toBeInTheDocument();
   });
+
+  it("never renders 'I will I …' when the starter action starts with 'I '", async () => {
+    const starterProfile = {
+      ...AI_PROFILE_RESPONSE,
+      starterIntention: {
+        trigger: "I open TikTok in bed",
+        action: "I open the FYP intro file",
+      },
+    };
+    const fetchMock = vi.fn(
+      async (): Promise<Response> => jsonResponse(starterProfile),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ProfileSurvey />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "TikTok / Reels / Shorts",
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Just bored / zero dopamine" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Calm & gentle/ }));
+
+    await screen.findByText("The Dopamine Drifter");
+
+    // The starter card composes one clean sentence — never "I will I open…".
+    const starterParagraph = screen.getByText(/open the FYP intro file/);
+    expect(starterParagraph.textContent).not.toMatch(/I will I /i);
+    expect(starterParagraph).toHaveTextContent(
+      ", I will open the FYP intro file",
+    );
+  });
 });
 
 describe("TriggersManager — When-Then rule cards", () => {

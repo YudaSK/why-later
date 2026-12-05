@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, Loader2, Sparkles, Zap } from "lucide-react";
+import { formatActionAfterIWill } from "@/lib/triggers";
 import type {
   AdaptiveProfile,
   EmotionId,
@@ -177,19 +178,24 @@ export default function MicroStepCard({
             Your When-Then cards
           </p>
           <div className="flex flex-col gap-2">
-            {savedRules.map((rule) => (
-              <button
-                key={rule.id}
-                type="button"
-                onClick={() => setTask(rule.action)}
-                className="min-h-12 rounded-2xl border border-[#1f2c27]/10 bg-[#fffefb] px-4 py-2 text-left text-sm leading-relaxed text-[#1f2c27] transition-colors hover:border-[#1f2c27]/25"
-              >
-                <span className="text-[#576660]">When </span>
-                {rule.trigger}
-                <span className="text-[#576660]">, I will </span>
-                {rule.action}
-              </button>
-            ))}
+            {savedRules.map((rule) => {
+              // Keep the composed sentence clean: "…, I will open the file",
+              // never "…, I will I open the file".
+              const action = formatActionAfterIWill(rule.action);
+              return (
+                <button
+                  key={rule.id}
+                  type="button"
+                  onClick={() => setTask(action)}
+                  className="min-h-12 rounded-2xl border border-[#1f2c27]/10 bg-[#fffefb] px-4 py-2 text-left text-sm leading-relaxed text-[#1f2c27] transition-colors hover:border-[#1f2c27]/25"
+                >
+                  <span className="text-[#576660]">When </span>
+                  {rule.trigger}
+                  <span className="text-[#576660]">, I will </span>
+                  {action}
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}

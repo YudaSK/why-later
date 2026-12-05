@@ -20,10 +20,16 @@ import SprintTimer from "./SprintTimer";
 import {
   appendSoloWin,
   loadJoinedRoom,
+  loadNickname,
   loadProfile,
   loadRules,
   loadSoloWins,
 } from "@/lib/storage";
+import {
+  DEMO_ROOM_CODE,
+  completeRoomSprint,
+  startRoomSprint,
+} from "@/lib/rooms";
 import type {
   AdaptiveProfile,
   EmotionId,
@@ -35,6 +41,23 @@ import type {
 export interface RescueFlowProps {
   initialRescueSource?: string | null;
   initialTask?: string | null;
+  /**
+   * Overrides `joinedRoom?.code` for the Step 3 share toggle and Step 4
+   * broadcast. Used by the Judge Demo sandbox so `/room/DEMO26` works even
+   * for a fresh judge with empty `localStorage`.
+   */
+  roomCodeOverride?: string | null;
+  /**
+   * When `false` (used by `DemoRoomView`), logging a win does NOT write to
+   * the user's real `localStorage` solo wins. Defaults to `true`.
+   */
+  persistSoloWin?: boolean;
+  /**
+   * When provided, canceling or finishing the flow invokes `onExit()`
+   * instead of rendering the nested home screen (so a demo rescue returns
+   * straight back to its host view, e.g. `/room/DEMO26`).
+   */
+  onExit?: () => void;
   onRoomSprintStart?: (payload: {
     emotion: EmotionId;
     taskLabel: string;
@@ -83,6 +106,9 @@ function makeWinId(): string {
 export default function RescueFlow({
   initialRescueSource,
   initialTask,
+  roomCodeOverride,
+  persistSoloWin = true,
+  onExit,
   onRoomSprintStart,
   onRoomSprintComplete,
 }: RescueFlowProps) {
@@ -115,13 +141,19 @@ export default function RescueFlow({
   }, [initialTask]);
 
   const goHome = useCallback(() => {
-    setStep("home");
     setSprint(null);
     setRoomSprintId(null);
     // Next rescue starts fresh — no stale emotion from the previous flow.
     setSelectedEmotion(null);
+    if (onExit) {
+      // Hosted contexts (e.g. the Judge Demo sandbox) return to their own
+      // view instead of rendering a nested Home screen + BottomNav.
+      onExit();
+      return;
+    }
+    setStep("home");
     setSoloWins(loadSoloWins());
-  }, []);
+  }, [onExit]);
 
   const handleStartSprint = useCallback(
     async (payload: {
@@ -140,36 +172,74 @@ export default function RescueFlow({
 
       // Strictly opt-in room broadcast: only Step 4, only when a room is
       // joined AND the share toggle is ON. Steps 1–3 stay private always.
-      const roomCode = joinedRoom?.code;
-      if (
-        roomCode &&
-        shareWithRoom &&
-        onRoomSprintStart &&
-        selectedEmotion
-      ) {
+      // An explicit callback prop always wins (and may host the demo
+      // sandbox itself); otherwise the real room is synced directly — and
+      // the demo code can NEVER touch Supabase via the default sync.
+      const activeRoomCode = roomCodeOverride ?? joinedRoom?.code ?? null;
+      if (activeRoomCode && shareWithRoom && selectedEmotion) {
         try {
-          const sprintId = await onRoomSprintStart({
-            emotion: selectedEmotion,
-            taskLabel: payload.taskLabel,
-            microStep: payload.microStep,
-            durationSec: payload.estimatedMinutes * 60,
-          });
+          const sprintId = onRoomSprintStart
+            ? await onRoomSprintStart({
+                emotion: selectedEmotion,
+                taskLabel: payload.taskLabel,
+                microStep: payload.microStep,
+                durationSec: payload.estimatedMinutes * 60,
+              })
+            : activeRoomCode !== DEMO_ROOM_CODE
+              ? await startRoomSprint({
+                  roomCode: activeRoomCode,
+                  nickname: loadNickname() || "Friend",
+                  emotion: selectedEmotion,
+                  taskLabel: payload.taskLabel,
+                  microStep: payload.microStep,
+                  durationSec: payload.estimatedMinutes * 60,
+                })
+              : null;
           setRoomSprintId(sprintId ?? null);
         } catch {
           setRoomSprintId(null);
         }
       }
     },
-    [joinedRoom, shareWithRoom, onRoomSprintStart, selectedEmotion],
+    [
+      joinedRoom,
+      roomCodeOverride,
+      shareWithRoom,
+      onRoomSprintStart,
+      selectedEmotion,
+    ],
   );
 
-  const handleExtend = useCallback(() => {
-    if (roomSprintId && onRoomSprintComplete) {
-      void onRoomSprintComplete(roomSprintId, "extended").catch(() => {
-        // Room sync is best-effort; the solo sprint continues regardless.
-      });
-    }
-  }, [roomSprintId, onRoomSprintComplete]);
+  const handleExtend = useCallback(
+    (addedSeconds: number) => {
+      const activeRoomCode = roomCodeOverride ?? joinedRoom?.code ?? null;
+      // An explicit callback host (e.g. the demo sandbox) handles its own
+      // state — including DEMO26, which must never reach Supabase.
+      if (onRoomSprintComplete) {
+        if (roomSprintId) {
+          void onRoomSprintComplete(roomSprintId, "extended").catch(() => {
+            // Room sync is best-effort; the solo sprint continues regardless.
+          });
+        }
+        return;
+      }
+      // Default Supabase sync stays strictly blocked for the demo code.
+      if (
+        roomSprintId &&
+        activeRoomCode &&
+        activeRoomCode !== DEMO_ROOM_CODE
+      ) {
+        void completeRoomSprint({
+          sprintId: roomSprintId,
+          roomCode: activeRoomCode,
+          nickname: loadNickname() || "Friend",
+          status: "extended",
+          addedSeconds,
+        });
+      }
+    },
+    [roomSprintId, roomCodeOverride, onRoomSprintComplete, joinedRoom],
+  );
 
   const handleLogWin = useCallback(
     async (note: string, minutesSaved: number) => {
@@ -181,9 +251,14 @@ export default function RescueFlow({
         taskLabel: sprint?.taskLabel,
         createdAt: new Date().toISOString(),
       };
-      setSoloWins(appendSoloWin(win));
+      // The demo sandbox (persistSoloWin === false) never pollutes the
+      // user's real localStorage solo-win history.
+      if (persistSoloWin !== false) {
+        setSoloWins(appendSoloWin(win));
+      }
       const sprintId = roomSprintId;
-      if (sprintId && onRoomSprintComplete) {
+      if (!sprintId) return;
+      if (onRoomSprintComplete) {
         try {
           await onRoomSprintComplete(
             sprintId,
@@ -194,9 +269,33 @@ export default function RescueFlow({
         } catch {
           // The solo win is already saved — room sync is best-effort.
         }
+        return;
+      }
+      const activeRoomCode = roomCodeOverride ?? joinedRoom?.code ?? null;
+      if (activeRoomCode && activeRoomCode !== DEMO_ROOM_CODE) {
+        try {
+          await completeRoomSprint({
+            sprintId,
+            roomCode: activeRoomCode,
+            nickname: loadNickname() || "Friend",
+            status: "completed",
+            concreteNote: note,
+            minutesSaved,
+          });
+        } catch {
+          // The solo win is already saved — room sync is best-effort.
+        }
       }
     },
-    [selectedEmotion, sprint, roomSprintId, onRoomSprintComplete],
+    [
+      persistSoloWin,
+      selectedEmotion,
+      sprint,
+      roomSprintId,
+      roomCodeOverride,
+      onRoomSprintComplete,
+      joinedRoom,
+    ],
   );
 
   // --- Step 1: Scroll Breaker (auto-entry from /?rescue=<app>) -------------
@@ -227,13 +326,14 @@ export default function RescueFlow({
 
   // --- Step 3: Micro-Step -----------------------------------------------------
   if (step === "microstep") {
+    const shareRoomCode = roomCodeOverride ?? joinedRoom?.code ?? null;
     return (
       <MicroStepCard
         emotion={selectedEmotion ?? "blank"}
         initialTask={task}
         profile={profile}
         savedRules={savedRules}
-        joinedRoomCode={joinedRoom?.code ?? null}
+        joinedRoomCode={shareRoomCode}
         shareWithRoom={shareWithRoom}
         onToggleShare={(next) => setShareWithRoom(next)}
         onStartSprint={handleStartSprint}
@@ -244,6 +344,7 @@ export default function RescueFlow({
 
   // --- Step 4: Sprint Timer ---------------------------------------------------
   if (step === "sprint" && sprint) {
+    const activeRoomCode = roomCodeOverride ?? joinedRoom?.code ?? null;
     return (
       <SprintTimer
         taskLabel={sprint.taskLabel}
@@ -252,7 +353,7 @@ export default function RescueFlow({
         emotion={selectedEmotion ?? "blank"}
         hasProfile={profile !== null}
         sharedRoomCode={
-          joinedRoom?.code && shareWithRoom ? joinedRoom.code : null
+          activeRoomCode && shareWithRoom ? activeRoomCode : null
         }
         onExtend={handleExtend}
         onLogWin={(note, minutesSaved) => {
