@@ -253,6 +253,32 @@ describe("POST /api/micro-step — ILMU success", () => {
       (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[0],
     ).toBe("https://example-ilmu.test/v1/chat/completions");
   });
+
+  it("treats an empty ILMU_API_BASE_URL as unset (default URL) and matches gementar to the perfectionist fallback", async () => {
+    vi.stubEnv("ILMU_API_BASE_URL", "");
+    const fetchMock = vi.fn(async () => ilmuOk(CLEAN_CONTENT));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await callMicroStep({ task: "Essay", emotion: "blank" });
+    expect(res.status).toBe(200);
+    expect(
+      (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[0],
+    ).toBe(ILMU_CHAT_URL);
+
+    vi.stubEnv("ILMU_API_KEY", "");
+    const profileRes = await callProfileAnalyze({
+      trap: "TikTok",
+      blocker: "Rasa gementar bila nak mula, takut tak perfect",
+      tone: "manglish",
+    });
+    expect(profileRes.status).toBe(200);
+    const profile = (await profileRes.json()) as AdaptiveProfile & {
+      source: string;
+    };
+    expect(profile.source).toBe("fallback");
+    expect(profile.archetype).toBe("The Overwhelmed Perfectionist");
+    expect(profile.scrollBreakerSeconds).toBe(10);
+  });
 });
 
 // --- POST /api/micro-step: deterministic fallbacks ------------------------------------

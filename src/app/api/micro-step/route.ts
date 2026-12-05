@@ -18,36 +18,54 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const PROFILE_TEXT_MAX = 200;
+
+/**
+ * Trim a profile string and cap it at `PROFILE_TEXT_MAX` characters.
+ * Returns null for non-strings, empty, or over-length values so oversized
+ * (likely hostile) payloads are rejected instead of silently accepted.
+ */
+function boundedProfileText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.length > PROFILE_TEXT_MAX) return null;
+  return trimmed.slice(0, PROFILE_TEXT_MAX);
+}
+
 /**
  * Safely validate an optional `profile` (AdaptiveProfile) from the request.
  * Malformed profiles are ignored (null) rather than rejected, so a broken
- * client payload never blocks a rescue.
+ * client payload never blocks a rescue. All free-text fields are capped at
+ * 200 characters after trimming.
  */
 function sanitizeProfile(value: unknown): AdaptiveProfile | null {
   if (!isPlainRecord(value)) return null;
   const { archetype, insight, scrollBreakerSeconds, defaultEmotion, tone } =
     value;
   const { microStepStyle, starterIntention } = value;
-  if (typeof archetype !== "string" || archetype.trim() === "") return null;
-  if (typeof insight !== "string" || insight.trim() === "") return null;
+  const safeArchetype = boundedProfileText(archetype);
+  if (!safeArchetype) return null;
+  const safeInsight = boundedProfileText(insight);
+  if (!safeInsight) return null;
   if (scrollBreakerSeconds !== 5 && scrollBreakerSeconds !== 10) return null;
   if (!EMOTION_IDS.includes(defaultEmotion as EmotionId)) return null;
   if (!TONES.includes(tone as TonePreference)) return null;
-  if (typeof microStepStyle !== "string" || microStepStyle.trim() === "") {
-    return null;
-  }
+  const safeMicroStepStyle = boundedProfileText(microStepStyle);
+  if (!safeMicroStepStyle) return null;
   if (!isPlainRecord(starterIntention)) return null;
   const { trigger, action } = starterIntention;
-  if (typeof trigger !== "string" || trigger.trim() === "") return null;
-  if (typeof action !== "string" || action.trim() === "") return null;
+  const safeTrigger = boundedProfileText(trigger);
+  if (!safeTrigger) return null;
+  const safeAction = boundedProfileText(action);
+  if (!safeAction) return null;
   return {
-    archetype,
-    insight,
+    archetype: safeArchetype,
+    insight: safeInsight,
     scrollBreakerSeconds,
     defaultEmotion: defaultEmotion as EmotionId,
     tone: tone as TonePreference,
-    microStepStyle,
-    starterIntention: { trigger, action },
+    microStepStyle: safeMicroStepStyle,
+    starterIntention: { trigger: safeTrigger, action: safeAction },
   };
 }
 

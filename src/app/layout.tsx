@@ -1,5 +1,22 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+
+/**
+ * Fonts are loaded ONLY here (server layout), so client components and
+ * Vitest component tests never import `next/font/google`.
+ */
+const fontSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const fontDisplay = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Why Later?",
@@ -15,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f5f0",
+  themeColor: "#f6f3ec",
   width: "device-width",
   initialScale: 1,
 };
@@ -27,7 +44,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className={`${fontSans.variable} ${fontDisplay.variable}`}>
         <div className="app-shell">{children}</div>
       </body>
     </html>

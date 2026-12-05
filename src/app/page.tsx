@@ -1,13 +1,25 @@
-const SLOGAN =
-  '"You\'re not a procrastinator, you have a HABIT of procrastinating" — Mel Robbins';
+import RescueFlow from "@/components/RescueFlow";
 
-export default function Home() {
-  return (
-    <main className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">Why Later?</h1>
-      <p className="mt-6 max-w-sm text-balance text-lg leading-relaxed text-[var(--whylater-ink-soft)]">
-        {SLOGAN}
-      </p>
-    </main>
-  );
+type SearchParams = Promise<{
+  rescue?: string | string[];
+  task?: string | string[];
+}>;
+
+/** Extract one clean non-empty string from a possible array param. */
+function cleanParam(value: string | string[] | undefined): string | null {
+  const first = Array.isArray(value) ? value[0] : value;
+  if (typeof first !== "string") return null;
+  const trimmed = first.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const rescue = cleanParam(params.rescue);
+  const task = cleanParam(params.task);
+  return <RescueFlow initialRescueSource={rescue} initialTask={task} />;
 }

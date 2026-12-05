@@ -1,12 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  /* Calm, low-anxiety palette: warm paper + soft sage */
-  --whylater-bg: #f7f5f0;
-  --whylater-surface: #ffffff;
-  --whylater-ink: #3d4a45;
-  --whylater-ink-soft: #6b7a73;
-  --whylater-accent: #8fb3a2;
+  /* Warm Paper Editorial Calm palette */
+  --whylater-bg: #f6f3ec; /* warm paper */
+  --whylater-surface: #fffefb; /* crisp card */
+  --whylater-ink: #1f2c27; /* primary ink */
+  --whylater-ink-soft: #576660; /* muted ink */
+  --whylater-accent: #2f5d50; /* botanical sage CTA */
+  --whylater-accent-hover: #24493f;
+  --whylater-accent-ink: #fffefb; /* CTA text */
+  --whylater-sand: #ece7dc; /* warm-sand pill surface */
 }
 
 html,
@@ -17,7 +20,17 @@ body {
 body {
   background-color: var(--whylater-bg);
   color: var(--whylater-ink);
+  font-family: var(--font-sans), "Segoe UI", system-ui, -apple-system,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Display serif for headings and editorial moments */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
 }
 
 /* Mobile-first centered app shell (max-w-md friendly) */
@@ -27,5 +40,5 @@ body {
   margin-inline: auto;
   min-height: 100dvh;
   padding-inline: 1rem;
-  padding-block: 1.5rem 5rem;
+  padding-block: 1.5rem 6rem; /* room for the fixed bottom nav */
 }

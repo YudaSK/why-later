@@ -105,7 +105,7 @@ async function callIlmuChat(
   const apiKey = process.env.ILMU_API_KEY;
   if (!apiKey) return null;
   const baseUrl = (
-    process.env.ILMU_API_BASE_URL ?? DEFAULT_BASE_URL
+    process.env.ILMU_API_BASE_URL || DEFAULT_BASE_URL
   ).replace(/\/+$/, "");
   const model = process.env.ILMU_MODEL || DEFAULT_MODEL;
   try {
@@ -660,6 +660,7 @@ const PROFILE_FALLBACK_ENTRIES: {
       "takut",
       "cemas",
       "gemetar",
+      "gementar",
       "risau",
       "salah",
       "tak cukup baik",
@@ -700,7 +701,6 @@ const PROFILE_FALLBACK_ENTRIES: {
       "bosan",
       "membosan",
       "tak best",
-      "menyebok",
     ],
     content: DOPAMINE_DRIFTER_CONTENT,
   },
