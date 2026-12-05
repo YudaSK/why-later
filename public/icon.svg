@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Why Later? icon">
+  <!-- Warm-paper background -->
+  <rect width="512" height="512" fill="#f6f3ec"/>
+  <!-- Botanical-sage centered circle -->
+  <circle cx="256" cy="256" r="185" fill="#2f5d50"/>
+  <!-- Crisp minimalist ring -->
+  <circle cx="256" cy="256" r="127" fill="none" stroke="#fffefb" stroke-width="31"/>
+  <!-- Stopwatch pause mark -->
+  <rect x="215" y="211" width="27" height="90" rx="13.5" fill="#fffefb"/>
+  <rect x="270" y="211" width="27" height="90" rx="13.5" fill="#fffefb"/>
+</svg>

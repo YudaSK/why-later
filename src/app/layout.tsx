@@ -24,6 +24,10 @@ export const metadata: Metadata = {
     "Why Later? is a calm anti-doomscroll rescue: one tap interrupts the scroll and turns it into a 5-minute micro-step.",
   manifest: "/manifest.json",
   applicationName: "Why Later?",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     title: "Why Later?",
