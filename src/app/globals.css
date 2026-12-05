@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  /* Calm, low-anxiety palette: warm paper + soft sage */
+  --whylater-bg: #f7f5f0;
+  --whylater-surface: #ffffff;
+  --whylater-ink: #3d4a45;
+  --whylater-ink-soft: #6b7a73;
+  --whylater-accent: #8fb3a2;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--whylater-bg);
+  color: var(--whylater-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mobile-first centered app shell (max-w-md friendly) */
+.app-shell {
+  width: 100%;
+  max-width: 28rem; /* max-w-md */
+  margin-inline: auto;
+  min-height: 100dvh;
+  padding-inline: 1rem;
+  padding-block: 1.5rem 5rem;
+}
