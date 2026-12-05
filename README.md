@@ -1,152 +1,129 @@
 # Why Later?
 
-> **"You're not a procrastinator, you have a HABIT of procrastinating" — Mel Robbins**
+> "You're not a procrastinator, you have a HABIT of procrastinating" - Mel Robbins
 
-A calm, mobile-first anti-doomscroll PWA that interrupts the scroll, names the feeling behind the avoidance, shrinks the avoided task to a 5-minute micro-step, and lets friends sprint side by side — with zero login, zero survey gates, and zero sensitive PII.
+Live app: https://why-later.vercel.app
 
-Built for **ILMUcode: Jom Bina Hackathon** using **`ilmu-glm-5.3`** via OpenCode CLI. At runtime, AI micro-steps and adaptive profile insights are generated with **ILMU AI** (defaulting to `ilmu-mini-v3.3` via [api.ilmu.ai/v1](https://api.ilmu.ai/v1)), with deterministic EN/BM/Manglish fallbacks.
+A mobile-first web app (PWA) made for the **ILMUcode: Jom Bina Hackathon** to help friends stop doomscrolling and start the tasks they keep putting off. No login required.
 
----
+I built the codebase with ILMUcode (`ilmu-glm-5.3`). At runtime, the app calls [api.ilmu.ai/v1](https://api.ilmu.ai/v1) (defaulting to `ilmu-mini-v3.3`) to generate small starter steps and profile suggestions, with built-in EN/BM/Manglish fallbacks if the API key is missing or slow.
 
 ## What it does
 
-**Why Later?** meets you exactly where procrastination starts: mid-scroll, feeling awful about a task. One tap runs a 4-step rescue flow grounded in behavioral science:
+When you catch yourself scrolling instead of starting an assignment, opening Why Later? walks you through four short steps:
 
-1. **Scroll Breaker** — a calm 5-second (or 10-second) 5-4-3-2-1 countdown that interrupts autopilot.
-2. **Emotion Triage** — name what's really going on (overwhelmed / blank / bored / anxious / exhausted) and get a zero-guilt reframe.
-3. **Micro-Step** — ILMU AI shrinks the avoided task into a silly-small 5-minute (or 2-minute) step, in English, Bahasa Malaysia, or Manglish.
-4. **Sprint Timer** — a 5:00 timer driven by end-timestamp math (accurate even if your phone screen sleeps), with a "+10 min" continuation option and concrete micro-win logging.
+1. Scroll Breaker: a 5-second (or 10-second, depending on your profile) 5-4-3-2-1 countdown to pause autopilot.
+2. Emotion Triage: pick what is making the task hard right now (overwhelmed, blank, bored, anxious, or exhausted) and read a short, non-judgmental reframe.
+3. Micro-Step: type what you are avoiding in English, Bahasa Malaysia, or Manglish. ILMU AI shrinks it into one concrete 5-minute starter step, with a "Too big? Shrink more" button for a 2-minute version.
+4. Sprint Timer: a 5:00 countdown calculated from an end timestamp so it stays accurate even if your phone screen turns off. When time is up, you can add 10 minutes to keep going or log a quick concrete win.
 
-Friends can create **Body-Double Rooms** — share a 6-character code, see each other's live sprint countdowns, send gentle preset nudges, and celebrate concrete wins together in real time.
+There are also shared Body-Double Rooms for friend groups. Create a room to get a 6-character code, watch each other's live sprint timers, send short preset nudges, and see everyone's logged wins in real time.
 
-### Quick 30-second judge walkthrough
+## Quick walkthrough
 
-| # | Try this | What happens |
-|---|----------|--------------|
-| 1 | Open **`/`** | The ungated home screen. Tap **Rescue Me Now** — no signup, no survey. |
-| 2 | Open **`/?rescue=tiktok`** | Auto-enters the 5-4-3-2-1 Scroll Breaker directly — this is the URL your phone hook opens (see below). |
-| 3 | Open **`/profile`** | The 3-tap adaptive check-in: pick your scroll trap, your emotional blocker, and your tone. ILMU AI reveals your archetype and tunes the app (breaker length, default emotion, tone, micro-step style). |
-| 4 | Open **`/triggers`** | The iOS/Android **Phone Hook guide**: copy your personal `/?rescue=<app>` URL and follow the 3-step Shortcuts / Modes & Routines setup so Why Later? auto-opens the moment you tap TikTok or Instagram. |
-| 5 | Open **`/room/DEMO26`** | The **Judge Demo Sandbox** — a fully simulated room ("Demo Sandbox (Simulated Data)" badge) with zero signup. **1-Tap Launch Demo Rescue Flow** runs the full 5-4-3-2-1 walk-through inside the sandbox; everything is client-side state and never touches Supabase, your `localStorage`, or real users' data. |
+| Route | What to try |
+|-------|-------------|
+| `/` | Home screen. Tap "Rescue Me Now" to go straight into the flow without signing up or taking a quiz. |
+| `/?rescue=tiktok` | Jumps directly to the 5-4-3-2-1 Scroll Breaker. This is the URL used by iPhone Shortcuts and Android Routines. |
+| `/profile` | Optional 3-tap check-in (your scroll trap, your usual blocker, and your preferred tone). ILMU AI assigns an archetype and adjusts the breaker length, highlighted emotion, tone, and micro-step style. |
+| `/triggers` | Manage personal When-Then cards, copy your `/?rescue=<app>` link, and follow the 3-step setup guide for iOS or Android. |
+| `/room/DEMO26` | Simulated demo room labeled "Demo Sandbox (Simulated Data)". You can tap "1-Tap Launch Demo Rescue Flow" to try the full walk-through inside local browser state without touching Supabase or `localStorage`. |
 
----
+## Research behind the features
 
-## Behavioral Science → Feature Mapping
+Every step comes from procrastination studies and habit-loop research:
 
-Every feature maps to published procrastination research:
+| Idea | Source | How the app uses it |
+|------|--------|---------------------|
+| A 5-second countdown interrupts habitual hesitation, and a 5-minute start is easier than waiting for motivation | Mel Robbins, *The 5 Second Rule* | 5-4-3-2-1 Scroll Breaker and default 5-minute sprint |
+| Procrastination is about regulating uncomfortable feelings, not laziness | Sirois & Pychyl (2013) | Emotion Triage lets you name the feeling and get a calm reframe before looking at the task |
+| Self-forgiveness and self-compassion reduce repeat procrastination | Wohl, Pychyl & Bennett (2010); Neff (2003) | No broken streaks, harsh red alerts, or guilt copy ("ugly first draft counts as a full win") |
+| Task aversiveness drives avoidance (Temporal Motivation Theory) | Steel (2007), *The Nature of Procrastination* | Shrinking a vague task to a 5-minute or 2-minute step lowers the barrier to starting |
+| Implementation intentions ("When X, I will Y") improve follow-through | Gollwitzer & Sheeran (2006) | When-Then cards on `/triggers` and phone auto-open hooks |
+| Social support and tracking concrete progress help people stick with goals | Schouwenburg (2004); Harkin et al. (2016) | Friend Body-Double Rooms with live timers, gentle nudges, and a Concrete Wins feed |
 
-| Finding | Source | Why Later? feature |
-|---------|--------|--------------------|
-| The **5-second rule** interrupts habitual hesitation; a tiny 5-minute start beats waiting for motivation | Mel Robbins, *The 5 Second Rule* | 5-4-3-2-1 Scroll Breaker + the 5-minute default micro-step sprint |
-| Procrastination is **emotion regulation**, not laziness — we avoid tasks to avoid feelings | Sirois & Pychyl (2013) | Emotion Triage step: name the feeling, get a compassionate reframe, then shrink the task |
-| **Self-forgiveness** for past procrastination reduces future procrastination; self-compassion lowers avoidance | Wohl, Pychyl & Bennett (2010); Neff (2003) | Zero-guilt tone throughout — "ugly first draft counts as a full win", no streaks, no shame |
-| Procrastination is driven by **task aversiveness**; motivation rises as deadlines near and tasks feel smaller | Steel (2007), *The Nature of Procrastination* (Temporal Motivation Theory) | Micro-step shrinking (5-min → 2-min "Too big? Shrink more") makes the task ridiculously small so starting is easy |
-| **Implementation intentions** ("When X, I will Y") dramatically raise follow-through | Gollwitzer & Sheeran (2006) | When-Then trigger cards on `/triggers` + the phone auto-intercept hook |
-| **Social support** and **progress monitoring** strengthen goal pursuit | Schouwenburg (2004); Harkin et al. (2016) meta-analysis | Friend Body-Double Rooms: live shared sprint timers, gentle nudges, and a Concrete Wins feed |
+## Routes
 
----
+| Route | Purpose |
+|-------|---------|
+| `/` | Home screen with 1-tap rescue, recent solo wins, and navigation. |
+| `/?rescue=<app>` | Opens straight into the Scroll Breaker (for example `/?rescue=tiktok`). |
+| `/?task=<text>` | Pre-fills the avoided task and opens Emotion Triage. |
+| `/profile` | Optional 3-tap check-in that tunes the app via ILMU AI. |
+| `/triggers` | When-Then cards, Rescue URL builder, and iOS/Android shortcut steps. |
+| `/room` | Create a room (random 6-character code) or join with a friend's code. |
+| `/room/[code]` | Live Friend Body-Double Room backed by Supabase Realtime. |
+| `/room/DEMO26` | Isolated client-side Judge Demo sandbox. |
+| `/api/micro-step` | Server route that turns a task and emotion into a 5-minute or 2-minute step via ILMU AI (or fallback). |
+| `/api/profile-analyze` | Server route that converts the 3 check-in taps into an adaptive profile via ILMU AI (or fallback). |
 
-## Key Features & Routes
+Both API routes time out after 5 seconds using `AbortSignal.timeout(5000)`. If the upstream API returns an error, times out, or sends invalid JSON, the route returns HTTP 200 with a deterministic fallback (`source: "fallback"`) instead of failing. Empty, whitespace-only, or over-300-character tasks return HTTP 400 before calling the API. If Supabase environment variables are not set, solo rescue, `/profile`, `/triggers`, and `/room/DEMO26` still work normally, and real room pages show a setup notice.
 
-| Route | What it is |
-|-------|------------|
-| `/` | The ungated solo Rescue Flow home — 1-tap rescue, recent wins, links to everything. |
-| `/?rescue=<app>` | Auto-entry straight into the Scroll Breaker (e.g. `/?rescue=tiktok`), skipping home. Used by the phone hook. |
-| `/?task=<text>` | Deep link that pre-fills the avoided task and jumps to Emotion Triage. |
-| `/profile` | 3-tap adaptive check-in (trap / blocker / tone) → ILMU AI archetype + tuned app behavior. |
-| `/triggers` | When-Then rule cards, a copyable Rescue URL, and the iPhone/Android phone hook guide. |
-| `/room` | Create a Friend Room (random 6-char code) or join one by code. |
-| `/room/[code]` | A real Friend Body-Double Room: live sprinters, gentle nudges, concrete wins (Supabase Realtime). |
-| `/room/DEMO26` | The isolated Judge Demo Sandbox — fully simulated, client-only, zero signup. |
-| `/api/micro-step` | Server route: shrinks a task to a 5/2-minute micro-step via ILMU AI (with deterministic EN/BM/Manglish fallbacks). |
-| `/api/profile-analyze` | Server route: turns the 3 check-in taps into an adaptive profile via ILMU AI (with fallbacks). |
+## Privacy and demo isolation
 
-**Resilience built in:** both AI routes use `AbortSignal.timeout(5000)` and never crash — a timeout, HTTP 5xx, or malformed JSON returns a deterministic fallback (`source: "fallback"`) with HTTP 200. Empty/whitespace/>300-char tasks are rejected with HTTP 400 before any AI call. Without Supabase env vars, solo features and the demo sandbox work fully, and real rooms show a calm setup notice.
+The app does not ask for emails, passwords, or accounts. The database only stores display nicknames, room codes, short task labels, micro-steps, concrete win notes, and preset nudge messages.
 
----
+Steps 1 to 3 (Scroll Breaker, Emotion Triage, and Micro-Step) never send anything to Supabase, even if you previously joined a room. A sprint only broadcasts when you leave the room-sharing toggle on and start Step 4. Your adaptive profile, When-Then cards, and solo wins stay in `localStorage` on your device.
 
-## Privacy & Real-User Integrity
+The Judge Demo room at `/room/DEMO26` runs inside client React state. It makes zero Supabase calls, skips writing to your `localStorage`, and is blocked at the database level with `code <> 'DEMO26'` so simulated data stays separate from real usage. Clicking "Shrink to 5-min step" inside the inline demo rescue flow only calls the stateless `/api/micro-step` route.
 
-- **Zero sensitive PII.** No email, no password, no accounts — display nicknames and room codes only. The Supabase schema stores nothing but nicknames, room codes, short task labels, and supportive messages.
-- **Steps 1–3 are strictly private.** The Scroll Breaker, Emotion Triage, and Micro-Step steps never write to Supabase — no rows, no realtime events — even when you've joined a room. Only an explicitly opt-in Step 4 sprint (share toggle ON) ever broadcasts.
-- **Solo history stays on your phone.** Your adaptive profile, When-Then rules, and solo wins live in `localStorage` only.
-- **The Judge Demo Sandbox is completely isolated.** `/room/DEMO26` runs purely in client React state: it makes zero Supabase calls, never writes your `localStorage`, and the `rooms` table has a database constraint (`code <> 'DEMO26'`) so DEMO26 can never exist as a real room. (Tapping *Shrink to 5-min step* inside the inline demo rescue flow only calls the stateless `/api/micro-step` route.) Judges' sandbox wins never pollute real-user proof.
+## Stack
 
----
+- Next.js 15 (App Router, TypeScript) and Tailwind CSS 4, packaged as a PWA (`public/manifest.json` and icons)
+- ILMU AI (`https://api.ilmu.ai/v1`) called from Next.js Route Handlers with deterministic EN/BM/Manglish fallbacks
+- Supabase (Postgres and Realtime) for Friend Body-Double Rooms
+- Vitest and `@testing-library/react` (66 unit and component tests)
+- `lucide-react` icons, Fraunces and Plus Jakarta Sans fonts
 
-## Tech Stack
-
-- **Next.js 15** (App Router, TypeScript) + **Tailwind CSS 4** — mobile-first, PWA (`public/manifest.json` + icons)
-- **ILMU AI** (`https://api.ilmu.ai/v1`) for micro-step generation and profile analysis, via server-side Route Handlers with 5s timeouts and deterministic EN/BM/Manglish fallbacks
-- **Supabase** (Postgres + Realtime) for Friend Body-Double Rooms
-- **Vitest** + **@testing-library/react** — 66 unit & component tests
-- **lucide-react** icons, **Fraunces** + **Plus Jakarta Sans** fonts
-
-## Local Setup
+## Running locally
 
 ```bash
 git clone https://github.com/ejafee/why-later.git
 cd why-later
 npm install
-```
-
-Create your `.env` from the template (see `.env.example`):
-
-```bash
 cp .env.example .env
 ```
 
-| Variable | Purpose |
-|----------|---------|
+Environment variables (see `.env.example`):
+
+| Variable | Description |
+|----------|-------------|
 | `ILMU_API_BASE_URL` | ILMU AI base URL (defaults to `https://api.ilmu.ai/v1`). |
-| `ILMU_API_KEY` | ILMU AI API key (server-side only). Without it, routes return deterministic fallbacks. |
-| `ILMU_MODEL` | Model id (defaults to `ilmu-mini-v3.3`). |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL for Friend Rooms. |
+| `ILMU_API_KEY` | Server-side ILMU AI API key. Leave blank to use built-in fallbacks. |
+| `ILMU_MODEL` | Model ID (defaults to `ilmu-mini-v3.3`). |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL for real Friend Rooms. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key. |
 
-For real friend rooms, paste `supabase/schema.sql` into the Supabase SQL Editor (idempotent, free tier is plenty). The app runs fine without it — solo rescue, `/profile`, `/triggers`, and the demo sandbox all work with no env vars at all.
+To turn on live Friend Rooms, paste `supabase/schema.sql` into your Supabase SQL Editor and run it. The script is idempotent and works on the free tier. You can skip Supabase completely if you only want solo rescue, `/profile`, `/triggers`, and `/room/DEMO26`.
 
 ```bash
-npm run dev    # start dev server
-npm test       # run the full Vitest suite
-npm run lint   # ESLint
-npm run build  # production build
+npm run dev       # start dev server
+npm test          # run Vitest suite
+npm run lint      # run ESLint
+npm run build     # production build
 npx tsc --noEmit  # type check
 ```
 
----
+## Setting up phone auto-open
 
-## Setting Up Phone Auto-Intercept
+To actually interrupt phone scrolling, set your phone to open your Rescue URL whenever you tap a social app. The `/triggers` page builds the exact link for you.
 
-The trick that makes Why Later? actually catch you: have your phone open your rescue URL the moment you tap a scroll app. `/triggers` walks you through it and generates the exact URL to copy.
+On iPhone (Shortcuts):
+1. Open the Shortcuts app, go to Automation, tap `+`, and choose Create Personal Automation.
+2. Select App, pick TikTok (or Instagram), set it to Is Opened, and choose Run Immediately.
+3. Add an Open URLs action with `https://why-later.vercel.app/?rescue=tiktok`.
 
-**iPhone (Shortcuts):**
-1. Open the **Shortcuts** app → **Automation** → **+** → **Create Personal Automation**.
-2. Choose **App** → select TikTok (or Instagram) → **Is Opened** → **Run Immediately**.
-3. Add an **Open URLs** action and paste your Rescue URL (`https://your-url/?rescue=tiktok`). Now tapping the app opens Why Later? first.
+On Android (Modes and Routines):
+1. Open Settings, go to Modes and Routines (Samsung) or your phone's routine flow, and create a new routine.
+2. Set the trigger to "When an app is opened" and pick TikTok (or Instagram).
+3. Add an action to open a link and paste `https://why-later.vercel.app/?rescue=tiktok`.
 
-**Android (Modes & Routines):**
-1. In **Settings**, find **Modes and Routines** (Samsung) or Routine flow → start a **New routine**.
-2. Trigger: **When an app is opened** → select TikTok (or Instagram).
-3. Action: **open a link** → paste your Rescue URL → save the routine.
+## Deployment
 
----
+Import `ejafee/why-later` in [vercel.com/new](https://vercel.com/new), add the environment variables listed above, and deploy. Once live, verify `/`, `/?rescue=tiktok`, `/profile`, `/triggers`, and `/room/DEMO26`.
 
-## Deployment (Vercel)
+Production URL: https://why-later.vercel.app
 
-The app is a standard Next.js project — deploy straight from the GitHub repo:
+## License
 
-1. Import the repo at [vercel.com/new](https://vercel.com/new).
-2. Set the environment variables from the table above (`ILMU_API_BASE_URL`, `ILMU_API_KEY`, `ILMU_MODEL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
-3. Deploy, then verify `/`, `/?rescue=tiktok`, `/profile`, `/triggers`, and `/room/DEMO26`.
-
-**Live URL:** https://why-later.vercel.app
-
----
-
-## Repository
-
-- **GitHub:** https://github.com/ejafee/why-later
-- Built with **ILMU AI** (`ilmu-glm-5.3` via OpenCode CLI) for the **ILMUcode: Jom Bina Hackathon**.
-
-> You're not lazy. Your brain just needs a smaller door. 🌿
+MIT License. See [LICENSE](LICENSE).
