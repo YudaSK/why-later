@@ -140,7 +140,7 @@ The app is a standard Next.js project — deploy straight from the GitHub repo:
 2. Set the environment variables from the table above (`ILMU_API_BASE_URL`, `ILMU_API_KEY`, `ILMU_MODEL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 3. Deploy, then verify `/`, `/?rescue=tiktok`, `/profile`, `/triggers`, and `/room/DEMO26`.
 
-**Live URL:** _to be filled in right after deployment — placeholder._
+**Live URL:** https://why-later.vercel.app
 
 ---
 
